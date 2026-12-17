@@ -6,12 +6,15 @@
     font-family: Arial, sans-serif;
     background: #fff0f5;
     color: #5a2a3c;
-    max-width: 900px;
+    max-width: 960px;
     margin: 30px auto;
     padding: 0 16px;
   }
   h1 {
     color: #d6336c;
+  }
+  h3 {
+    margin: 22px 0 6px;
   }
   input,
   select,
@@ -30,7 +33,6 @@
     border-collapse: collapse;
     width: 100%;
     background: #fff;
-    border-radius: 10px;
     margin-top: 16px;
   }
   th {
@@ -43,59 +45,93 @@
     border-bottom: 1px solid #fcc2d7;
     text-align: left;
   }
+  .kosong {
+    margin-top: 16px;
+    font-style: italic;
+  }
 </style>
 
-<h1>🌸 Dashboard Reservasi Salon</h1>
+<h1>Dashboard Reservasi Salon</h1>
 <p>
   Login sebagai: <b>{{ session.user }}</b> ({{ session.role }}) |
   <a href="/logout">Logout</a>
 </p>
 
-{% if session.role == 'admin' %}
+<h3>Buat reservasi</h3>
 <form method="post" action="/add">
-  <input name="pelanggan" placeholder="Nama pelanggan" required />
+  {% if session.role == 'admin' %}
+  <input
+    name="pelanggan"
+    placeholder="Nama pelanggan"
+    maxlength="60"
+    required
+  />
+  {% else %}
+  <span>Atas nama <b>{{ session.user }}</b></span>
+  {% endif %}
   <select name="layanan">
-    <option>Potong Rambut</option>
-    <option>Creambath</option>
-    <option>Facial</option>
-    <option>Manicure</option>
-    <option>Pedicure</option>
-    <option>Hair Coloring</option>
+    {% for l in layanan_list %}
+    <option>{{ l }}</option>
+    {% endfor %}
   </select>
   <input name="tanggal" type="date" required />
   <input name="jam" type="time" required />
   <button>Reservasi</button>
 </form>
-{% endif %}
 
+<h3>Cari dan filter</h3>
+<form method="get" action="/">
+  <input
+    name="q"
+    value="{{ q }}"
+    placeholder="Cari nama / layanan"
+    maxlength="50"
+  />
+  <select name="status">
+    <option value="">Semua status</option>
+    {% for s in statuses %} {% if s == status_f %}
+    <option selected>{{ s }}</option>
+    {% else %}
+    <option>{{ s }}</option>
+    {% endif %} {% endfor %}
+  </select>
+  <input name="tanggal" type="date" value="{{ tgl }}" />
+  <button>Cari</button>
+  <a href="/">Reset</a>
+</form>
+
+{% if rows %}
 <table>
   <tr>
-    <th>ID</th>
+    <th>No</th>
     <th>Pelanggan</th>
     <th>Layanan</th>
     <th>Tanggal</th>
     <th>Jam</th>
     <th>Status</th>
     {% if session.role == 'admin' %}
+    <th>Dibuat oleh</th>
     <th>Aksi</th>
     {% endif %}
   </tr>
   {% for r in rows %}
   <tr>
-    <td>{{ r.id }}</td>
+    <td>{{ loop.index }}</td>
     <td>{{ r.pelanggan }}</td>
     <td>{{ r.layanan }}</td>
     <td>{{ r.tanggal }}</td>
     <td>{{ r.jam }}</td>
     <td>{{ r.status }}</td>
     {% if session.role == 'admin' %}
+    <td>{{ r.dibuat_oleh }}</td>
     <td>
       <form method="post" action="/status/{{ r.id }}" style="display: inline">
         <select name="status">
-          <option>Menunggu</option>
-          <option>Dikonfirmasi</option>
-          <option>Selesai</option>
-          <option>Batal</option>
+          {% for s in statuses %} {% if s == r.status %}
+          <option selected>{{ s }}</option>
+          {% else %}
+          <option>{{ s }}</option>
+          {% endif %} {% endfor %}
         </select>
         <button>Ubah</button>
       </form>
@@ -107,3 +143,6 @@
   </tr>
   {% endfor %}
 </table>
+{% else %}
+<p class="kosong">Tidak ada reservasi yang cocok.</p>
+{% endif %}
